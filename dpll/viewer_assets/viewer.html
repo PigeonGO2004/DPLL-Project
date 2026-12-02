@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DPLL1 · 事件查看器</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  font-family: Inter,"Microsoft YaHei",sans-serif;
+  color: #193338;
+  background: #f3f6f5;
+  font-size: 14px;
+  --border: #cedad6;
+  --teal: #006f68;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+header {
+  background: #153b3d;
+  color: #fff;
+  padding: 10px 1.3vw;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+h1 {
+  font-size: 21px;
+  letter-spacing: .02em;
+  margin: 0;
+}
+header span {
+  color: #c2ded9;
+  font-size: 13px;
+}
+header select, header button {
+  color: #193338;
+}
+#runs {
+  max-width: 80vw;
+}
+main:not([hidden]) {
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) 38px;
+  gap: 8px;
+  width: 100%;
+  max-width: calc(50vw + 900px);
+  justify-self: center;
+  padding: 7px 1vw;
+  min-width: 0;
+}
+h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+button,input,select {
+  font: inherit;
+}
+button,select,input[type=number] {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: white;
+  padding: 5px 9px;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:hover:enabled,button[aria-pressed=true] {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: #ecf7f3;
+}
+button:disabled {
+  opacity: .42;
+  cursor: default;
+}
+input[type=number] {
+  width: 110px;
+}
+.toolbar,.filters,.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.toolbar {
+  gap: 8px;
+}
+#range { margin-left: auto; font-variant-numeric: tabular-nums; }
+.toolbar form {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.work {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: minmax(0,1fr) clamp(278px,22vw,360px);
+  gap: 10px;
+}
+.panel {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+.charts {
+  display: grid;
+  grid-template-rows: auto auto minmax(0,1fr);
+}
+.overview { margin: 0 12px 7px; }
+.overview-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 3px;
+}
+#track {
+  position: relative;
+  height: 25px;
+  background: repeating-linear-gradient(90deg,#cddad7 0 1px,transparent 1px 10%),#eff4f3;
+  border-radius: 4px;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+#density { width: 100%; height: 100%; }
+#extent {
+  position: absolute;
+  inset-block: 0;
+  background: #009d8b24;
+  outline: 2px solid var(--teal);
+  outline-offset: -1px;
+  cursor: grab;
+}
+#extent::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 10px;
+  height: 100%;
+}
+.handle {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 10px;
+  background: var(--teal);
+  border-radius: 4px;
+  cursor: ew-resize;
+  display: grid;
+  place-items: center;
+}
+.handle::before { content: ""; height: 13px; width: 2px; background: #fff; }
+#left { right: calc(100% + var(--grip-gap, 0px)); }
+#right { left: calc(100% + var(--grip-gap, 0px)); }
+aside { overflow:auto; }
+.section-title { display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; }
+.section-title h2 { margin:0; }
+#choose { background:var(--teal); color:white; border-color:var(--teal); }
+#picker {
+  padding:16px;
+  margin:0;
+  inset:100px 2vw auto auto;
+  max-height:75dvh;
+  width:min(320px,90vw);
+  overflow:auto;
+  border:1px solid var(--border);
+  border-radius:10px;
+  box-shadow:0 10px 40px #0d343533;
+  color:inherit;
+}
+#picker select { width:100%; }
+#choices { margin-top:10px; }
+#choices label { display:flex; align-items:center; padding:5px; gap:7px; cursor:pointer; }
+#choices label:hover { background:#edf7f4; }
+input[type=checkbox] { accent-color:var(--teal); }
+#signals { max-height:23dvh; overflow:auto; }
+.signal { display:flex; align-items:center; gap:6px; padding:4px 0; }
+.signal span { flex:1; overflow-wrap:anywhere; font:12px Consolas,monospace; }
+.signal strong { display:block; }
+.signal i { width:9px; height:9px; border-radius:50%; }
+.signal button { padding:2px 5px; font-size:12px; }
+.zoom-box {
+  position:fixed;
+  pointer-events:none;
+  border:1px solid #007a74;
+  background:#138d8528;
+  z-index:10;
+}
+#plot.box-mode .nsewdrag { cursor:crosshair; }
+.filters label {
+  color: #395556;
+  font-size: 12px;
+  cursor: pointer;
+}
+.filters input {
+  accent-color: var(--teal);
+  vertical-align: middle;
+}
+.filters {
+  border-bottom: 1px solid #e8edeb;
+  padding-bottom: 5px;
+  gap: 2px 6px;
+}
+#plot {
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+}
+aside section+section {
+  margin-top: 13px;
+  border-top: 1px solid var(--border);
+  padding-top: 11px;
+}
+.subtle {
+  color: #506e6c;
+  font-size: 12px;
+}
+#event-name {
+  font-family: Consolas,monospace;
+  color: var(--teal);
+}
+dl {
+  margin: 10px 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 10px;
+  font: 12px/1.5 Consolas,"Microsoft YaHei",monospace;
+}
+dt {
+  color: #51676c;
+}
+dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.meter {
+  font: 14px/1.8 Consolas,"Microsoft YaHei",monospace;
+}
+.meter b {
+  font-size: inherit;
+  color: var(--teal);
+}
+.records {
+  align-self: start;
+  padding: 0 12px;
+}
+.records summary { line-height:36px; cursor:pointer; font-weight:600; }
+.records[open] { padding-bottom:12px; }
+#total { font-weight:400; margin-left:8px; }
+.records .actions {
+  justify-content: space-between;
+}
+.records h2 {
+  margin: 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font: 12px/1.4 Consolas,"Microsoft YaHei",monospace;
+}
+th,td {
+  text-align: left;
+  border-bottom: 1px solid #edf1ef;
+  padding: 5px 8px;
+}
+th {
+  color: #54716f;
+  background: #f6f9f8;
+}
+tbody tr {
+  cursor: pointer;
+}
+tbody tr:hover,tbody tr.selected {
+  background: #e6f5f1;
+}
+button:focus-visible,tr:focus-visible {
+  outline: 2px solid var(--teal);
+}
+#notice {
+  color: #9a421d;
+}
+.actions output {
+  font-size: 12px;
+}
+.scroll {
+  overflow: auto;
+}
+@media(max-width:800px) {
+  body { height:auto; }
+  .work { grid-template-columns:1fr; }
+  .charts { height:72dvh; min-height:450px; padding:8px; }
+  .toolbar .hint { display:none; }
+}
+</style></head><body>
+<header>
+  <h1>DPLL1 事件查看器</h1>
+  <label>仿真结果 <select id="runs" disabled></select></label>
+  <button id="refresh">刷新列表</button>
+  <span id="run" role="status"></span>
+</header>
+<main hidden>
+<div class="toolbar">
+<button id="home">全程</button>
+<button id="pan" aria-pressed="true">移动</button><button id="zoom" aria-pressed="false">框选放大</button>
+<button id="autoscale">纵轴重置</button>
+<form id="jump"><select id="unit" aria-label="定位方式"><option value="ref">REF 编号</option><option value="ns">时间 / ns</option></select>
+<input type="number" id="position" value="0" step="any" min="0" required aria-label="定位值"><button>定位</button></form>
+<span class="subtle hint">Esc 取消框选 · Shift 滚轮横向缩放 · Ctrl 滚轮纵向缩放</span>
+<span class="subtle" id="range"></span><span id="notice" role="status"></span></div>
+<div class="work">
+<section class="panel charts">
+  <div class="overview">
+    <div class="overview-labels subtle"><span>0 ns</span><span>全程 · 滚轮平移，拖动边框调整范围</span><span id="end"></span></div>
+    <div id="track" tabindex="-1" aria-label="全程时间范围">
+      <canvas id="density" aria-label="事件密度"></canvas>
+      <div id="extent" title="拖动或滚动平移">
+        <span class="handle" id="left" title="拖动调整起点"></span>
+        <span class="handle" id="right" title="拖动调整终点"></span>
+      </div>
+    </div>
+  </div>
+  <div class="filters" id="filters" aria-label="显示事件类型"></div>
+  <div id="plot" aria-label="事件时间线和所选字段"></div>
+</section>
+<aside class="panel">
+<section>
+  <div class="section-title"><h2>字段图</h2><button id="choose" popovertarget="picker">选择字段</button></div>
+  <div id="signals"></div>
+  <div id="picker" popover>
+    <div class="section-title"><h2>选择事件与字段</h2><button popovertarget="picker" popovertargetaction="hide">完成</button></div>
+    <select id="event-type" aria-label="字段所属事件"></select>
+    <div id="choices"></div>
+    <div class="subtle">各字段独立定标，布尔值按 0 / 1 绘制。点击“看刻度”切换纵轴。纵向放大后用滚轮上下移动。</div>
+  </div>
+</section>
+<section>
+<div class="section-title"><h2>事件详情 <span id="detail-mode" class="subtle">原始字段</span></h2>
+<button id="toggle-details" title="切换原始字段与含义对应">切换</button></div>
+<strong id="event-name">点击事件查看详情</strong>
+<dl id="fields"></dl><button id="focus" disabled>放大此处</button></section>
+<section><h2>时间游标</h2><div class="actions"><button id="set-a" disabled>选中事件设为 A</button><button id="set-b" disabled>设为 B</button><button id="clear" disabled>清除</button></div>
+<div class="meter"><div id="cursor-a">A　—</div><div id="cursor-b">B　—</div><b id="delta">Δt　—</b></div></section></aside></div>
+<details class="panel records" id="records"><summary>窗口内事件 <span class="subtle" id="total"></span></summary><div class="actions"><div>
+<button id="prev">上一页</button> <output id="page"></output> <button id="next">下一页</button></div></div>
+<div class="scroll"><table><thead><tr><th>日志序号</th><th>时间 / ns</th><th>类型</th><th>REF 编号</th><th>事件数据</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+</main>
+<script src="/plotly.js"></script>
+<script type="module" src="/viewer.js"></script>
+</body></html>

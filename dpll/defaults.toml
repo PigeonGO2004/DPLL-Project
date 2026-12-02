@@ -1,0 +1,59 @@
+# Time values are in seconds. Edit this file or pass a copy with --config.
+samples = 4000 # Includes the reference edge at t = 0.
+
+[reference]
+frequency_hz = 200e6
+
+[divider]
+ratio = 5
+initial_count = 0 # DCO edges skipped before the first pulse; 0 emits on the first edge.
+propagation_delay_s = 40e-12
+
+[retimer]
+clock_to_output_delay_s = 35e-12
+
+[dco]
+bits = 14 # Signed control code, -8192 through +8191.
+free_running_hz = 1e9 # Oscillation frequency at zero control code.
+gain_hz_per_code = 10e3 # Hz per DCO control code (after the DLF output shift).
+initial_phase_cycles = 0.0 # DCO cycles, before division.
+
+[bbpd]
+dead_zone_s = 30e-12 # The in-zone comparison is strict.
+done_delay_s = 45e-12 # From the later detector edge.
+reset_pulse_s = 75e-12 # From BBPD_DONE until the latches rearm.
+
+[tvc]
+gain_v_per_second = 8e8
+measurement_window_s = 80e-12 # First edge to TVC_RESULT. Also the full-scale time magnitude.
+reset_duration_s = 50e-12 # TVC recovery time after ADC_DONE.
+
+[sar]
+bits = 7 # ADC resolution; supply one bit delay per decision, MSB first.
+lsb_v = 1e-3
+start_delay_s = 100e-12
+bit_delays_s = [280e-12, 270e-12, 260e-12, 250e-12, 240e-12, 230e-12, 220e-12] # MSB to LSB.
+output_delay_s = 120e-12
+reset_duration_s = 50e-12 # SAR recovery time after ADC_DONE.
+
+[dlf]
+bits = 16 # Signed width of the integral register and both PI adders.
+output_shift = -2 # Filter word to control code: positive = left, negative = arithmetic right.
+
+[dlf.acquisition]
+kp = 768 # DLF codes per signed BBPD input code (+1 or -1).
+ki = 32 # DLF integral codes per signed BBPD input code per update.
+compute_delay_s = 350e-12
+
+[dlf.tracking]
+kp = 16 # DLF codes per signed ADC count.
+ki = 1 # DLF integral codes per signed ADC count per update.
+compute_delay_s = 450e-12
+
+[mode]
+start_in_acquisition = true
+in_zone_count_to_enter_tracking = 4
+
+[lock]
+window_ticks = 128 # Minimum span of consecutive REF/FB pairs, in reference periods.
+time_tolerance_s = 8e-12 # Maximum absolute FB - REF edge separation.

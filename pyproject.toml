@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "isscc-dpll"
+version = "0.1.0"
+description = "Deterministic event-driven behavior model for ISSCC DPLL1"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+viewer = ["plotly>=5"]
+
+[tool.setuptools]
+packages = ["dpll", "dpll.blocks"]
+
+[tool.setuptools.package-data]
+dpll = ["defaults.toml", "viewer_assets/*.html", "viewer_assets/*.js"]
